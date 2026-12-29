@@ -15,4 +15,5 @@
     <string name="nav_notifications">Notifikasi</string>
     <string name="nav_profile">Profil</string>
     <string name="gps_mock_disclaimer">Pemeriksaan lokasi tidak wajar hanya bersifat indikator teknis dan tidak selalu menjamin deteksi pemalsuan GPS.</string>
+    <string name="default_web_client_id">ISI_NANTI_DARI_FIREBASE</string>
 </resources>
