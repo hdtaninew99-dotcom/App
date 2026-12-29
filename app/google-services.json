@@ -51,6 +51,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "249764349810-6ae5sqh01g3knqd53es9jlffuoq7vu9k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.hdtaniattendance.krmpzx",
+            "certificate_hash": "bf075f075d1b49948ffaf218ddec6565d89ec683"
+          }
+        },
+        {
           "client_id": "249764349810-a0rc2ot4qqkgcqkgeoje0nfb7q2760k0.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
