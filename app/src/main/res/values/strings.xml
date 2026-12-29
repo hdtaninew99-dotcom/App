@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">HD Tani Attendance</string>
+    <string name="tagline">Sistem Absensi Karyawan Online</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="sign_out">Keluar Akun</string>
+    <string name="check_in">ABSEN MASUK</string>
+    <string name="check_out">ABSEN PULANG</string>
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_leave">Izin</string>
+    <string name="nav_admin">Admin</string>
+    <string name="nav_employees">Karyawan</string>
+    <string name="nav_schedule">Jadwal</string>
+    <string name="nav_reports">Laporan</string>
+    <string name="nav_notifications">Notifikasi</string>
+    <string name="nav_profile">Profil</string>
+    <string name="gps_mock_disclaimer">Pemeriksaan lokasi tidak wajar hanya bersifat indikator teknis dan tidak selalu menjamin deteksi pemalsuan GPS.</string>
+</resources>

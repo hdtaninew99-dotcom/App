@@ -1,0 +1,493 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 160 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwnerEmail() {
+      return isSignedIn() &&
+        request.auth.token.email == 'hdtaninew99@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isOwnerEmail() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeWib(val) {
+      return val is string && val.size() == 5 && val.matches('^([01]\\d|2[0-3]):[0-5]\\d$');
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['ADMIN', 'EMPLOYEE'] &&
+        data.active is bool &&
+        isValidOptionalString(data, 'photoUrl', 500) &&
+        isValidOptionalString(data, 'employeeCode', 40) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdmin(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidEmployee(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+        data.employeeCode is string && data.employeeCode.size() >= 1 && data.employeeCode.size() <= 40 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.position is string && data.position.size() <= 80 &&
+        data.department is string && data.department.size() <= 80 &&
+        data.phone is string && data.phone.size() <= 30 &&
+        data.scheduleId is string && data.scheduleId.size() <= 128 &&
+        data.active is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWorkSchedule(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.employeeUserId is string && data.employeeUserId.size() >= 1 && data.employeeUserId.size() <= 128 &&
+        isValidTimeWib(data.checkInTime) &&
+        isValidTimeWib(data.checkOutTime) &&
+        data.lateToleranceMinutes is int && data.lateToleranceMinutes >= 0 && data.lateToleranceMinutes <= 180 &&
+        data.workDays is list && data.workDays.size() >= 1 && data.workDays.size() <= 7 &&
+        data.workDays[0] is int &&
+        data.timezone == 'Asia/Jakarta' &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHoliday(data) {
+      return data.scope == 'ALL' &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        isValidDateKey(data.dateKey) &&
+        data.holidayType in ['NASIONAL', 'PERUSAHAAN'] &&
+        data.note is string && data.note.size() <= 300 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120 &&
+        data.employeeEmail is string && data.employeeEmail.size() >= 3 && data.employeeEmail.size() <= 160 &&
+        isValidDateKey(data.dateKey) &&
+        (data.checkInTimeWib == '' || isValidTimeWib(data.checkInTimeWib)) &&
+        (data.checkOutTimeWib == '' || isValidTimeWib(data.checkOutTimeWib)) &&
+        isValidTimestamp(data.checkInTimestamp) &&
+        (!('checkOutTimestamp' in data) || isValidTimestamp(data.checkOutTimestamp)) &&
+        data.workDurationMinutes is int && data.workDurationMinutes >= 0 && data.workDurationMinutes <= 1440 &&
+        data.lateMinutes is int && data.lateMinutes >= 0 && data.lateMinutes <= 1440 &&
+        data.status in ['HADIR', 'TERLAMBAT', 'IZIN', 'SAKIT', 'CUTI', 'DIKOREKSI'] &&
+        data.checkInAddress is string && data.checkInAddress.size() <= 300 &&
+        data.checkOutAddress is string && data.checkOutAddress.size() <= 300 &&
+        data.checkInMockSuspected is bool &&
+        data.checkOutMockSuspected is bool &&
+        data.correctionReason is string && data.correctionReason.size() <= 400 &&
+        data.correctedBy is string && data.correctedBy.size() <= 128 &&
+        data.photoInId is string && data.photoInId.size() <= 160 &&
+        data.photoOutId is string && data.photoOutId.size() <= 160 &&
+        data.locationInId is string && data.locationInId.size() <= 160 &&
+        data.locationOutId is string && data.locationOutId.size() <= 160 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendancePhoto(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.attendanceId is string && data.attendanceId.size() >= 1 && data.attendanceId.size() <= 160 &&
+        data.photoType in ['CHECK_IN', 'CHECK_OUT'] &&
+        isValidDateKey(data.dateKey) &&
+        data.imageBase64 is string && data.imageBase64.size() >= 20 && data.imageBase64.size() <= 200000 &&
+        data.mimeType in ['image/jpeg', 'image/png'] &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAttendanceLocation(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.attendanceId is string && data.attendanceId.size() >= 1 && data.attendanceId.size() <= 160 &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120 &&
+        isValidDateKey(data.dateKey) &&
+        data.eventType in ['CHECK_IN', 'CHECK_OUT'] &&
+        data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+        data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+        data.accuracyMeters is number && data.accuracyMeters >= 0.0 && data.accuracyMeters <= 50000.0 &&
+        data.address is string && data.address.size() <= 300 &&
+        data.mockLocationSuspected is bool &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidLeaveRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 120 &&
+        data.employeeEmail is string && data.employeeEmail.size() >= 3 && data.employeeEmail.size() <= 160 &&
+        data.leaveType in ['IZIN', 'SAKIT', 'CUTI', 'MENDADAK'] &&
+        isValidDateKey(data.startDate) &&
+        isValidDateKey(data.endDate) &&
+        data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 600 &&
+        data.attachmentBase64 is string && data.attachmentBase64.size() <= 200000 &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        data.adminNote is string && data.adminNote.size() <= 400 &&
+        data.reviewedBy is string && data.reviewedBy.size() <= 128 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 400 &&
+        data.type in ['ATTENDANCE', 'LEAVE', 'SYSTEM', 'CORRECTION'] &&
+        data.readFlag is bool &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+        data.targetCollection is string && data.targetCollection.size() >= 2 && data.targetCollection.size() <= 60 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 160 &&
+        data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 300 &&
+        data.reason is string && data.reason.size() <= 400 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection Rules ---
+
+    // 1. users
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUser(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'photoUrl', 'role', 'employeeCode', 'active', 'createdAt', 'updatedAt']) &&
+        (
+          (incoming().role == 'EMPLOYEE' && incoming().active == true) ||
+          (incoming().role == 'ADMIN' && isAdmin())
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'role', 'employeeCode', 'active', 'updatedAt'])
+          ) ||
+          (
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().active == existing().active &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // 2. admins (trusted RBAC table)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdmin(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().keys().hasOnly(['uid', 'email', 'addedBy', 'createdAt']);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid) && adminUid != request.auth.uid;
+    }
+
+    // 3. employees (PII protected: admin sees all; employee sees only own record)
+    match /employees/{employeeId} {
+      allow get: if isSignedIn() && isValidId(employeeId) && (
+        isAdmin() ||
+        existing().userId == request.auth.uid ||
+        (existing().email == request.auth.token.email && request.auth.token.email_verified == true)
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.userId == request.auth.uid ||
+        (resource.data.email == request.auth.token.email && request.auth.token.email_verified == true)
+      );
+
+      allow create: if isAdmin() &&
+        isValidId(employeeId) &&
+        isValidEmployee(incoming()) &&
+        incoming().keys().hasOnly(['userId', 'employeeCode', 'fullName', 'email', 'position', 'department', 'phone', 'scheduleId', 'active', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+        isValidId(employeeId) &&
+        isValidEmployee(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'employeeCode', 'fullName', 'email', 'position', 'department', 'phone', 'scheduleId', 'active', 'updatedAt'])
+          ) ||
+          (
+            existing().userId == '' &&
+            existing().email == request.auth.token.email &&
+            request.auth.token.email_verified == true &&
+            incoming().userId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['userId', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(employeeId);
+    }
+
+    // 4. work_schedules
+    match /work_schedules/{scheduleId} {
+      allow get: if isSignedIn() && isValidId(scheduleId) && (
+        isAdmin() ||
+        (resource == null && scheduleId == 'default') ||
+        (resource != null && (existing().employeeUserId == 'ALL' || existing().employeeUserId == request.auth.uid))
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.employeeUserId == 'ALL' ||
+        resource.data.employeeUserId == request.auth.uid
+      );
+
+      allow create: if isAdmin() &&
+        isValidId(scheduleId) &&
+        isValidWorkSchedule(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().keys().hasOnly(['name', 'employeeUserId', 'checkInTime', 'checkOutTime', 'lateToleranceMinutes', 'workDays', 'timezone', 'updatedBy', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin() &&
+        isValidId(scheduleId) &&
+        isValidWorkSchedule(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'employeeUserId', 'checkInTime', 'checkOutTime', 'lateToleranceMinutes', 'workDays', 'timezone', 'updatedBy', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(scheduleId) && scheduleId != 'default';
+    }
+
+    // 5. holidays
+    match /holidays/{holidayId} {
+      allow get: if isSignedIn() && isValidId(holidayId) && (isAdmin() || existing().scope == 'ALL');
+      allow list: if isSignedIn() && (isAdmin() || resource.data.scope == 'ALL');
+
+      allow create: if isAdmin() &&
+        isValidId(holidayId) &&
+        isValidHoliday(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().keys().hasOnly(['scope', 'title', 'dateKey', 'holidayType', 'note', 'createdBy', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin() &&
+        isValidId(holidayId) &&
+        isValidHoliday(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'dateKey', 'holidayType', 'note', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(holidayId);
+    }
+
+    // 6. attendance (ID strictly {userId}_{dateKey} prevents duplicate check-ins)
+    match /attendance/{attendanceId} {
+      allow get: if isSignedIn() && isValidId(attendanceId) && (
+        isAdmin() ||
+        (resource == null && attendanceId.matches('^' + request.auth.uid + '_\\d{4}-\\d{2}-\\d{2}$')) ||
+        (resource != null && existing().userId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(attendanceId) &&
+        isValidAttendance(incoming()) &&
+        incoming().keys().hasOnly(['userId', 'employeeName', 'employeeEmail', 'dateKey', 'checkInTimeWib', 'checkOutTimeWib', 'checkInTimestamp', 'checkOutTimestamp', 'workDurationMinutes', 'lateMinutes', 'status', 'checkInAddress', 'checkOutAddress', 'checkInMockSuspected', 'checkOutMockSuspected', 'correctionReason', 'correctedBy', 'photoInId', 'photoOutId', 'locationInId', 'locationOutId', 'createdAt', 'updatedAt']) &&
+        (
+          (
+            incoming().userId == request.auth.uid &&
+            attendanceId == request.auth.uid + '_' + incoming().dateKey &&
+            incoming().status in ['HADIR', 'TERLAMBAT'] &&
+            incoming().checkOutTimeWib == '' &&
+            incoming().correctionReason == '' &&
+            incoming().correctedBy == '' &&
+            incoming().photoInId != '' &&
+            incoming().locationInId != ''
+          ) ||
+          isAdmin()
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(attendanceId) &&
+        isValidAttendance(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().dateKey == existing().dateKey &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Employee check-out action only (cannot alter check-in time, status, or lateMinutes)
+          (
+            existing().userId == request.auth.uid &&
+            existing().checkOutTimeWib == '' &&
+            incoming().checkOutTimeWib != '' &&
+            incoming().photoOutId != '' &&
+            incoming().locationOutId != '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['checkOutTimeWib', 'checkOutTimestamp', 'workDurationMinutes', 'checkOutAddress', 'checkOutMockSuspected', 'photoOutId', 'locationOutId', 'updatedAt'])
+          ) ||
+          // Admin correction with mandatory reason
+          (
+            isAdmin() &&
+            incoming().correctionReason.size() >= 3 &&
+            incoming().correctedBy == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['checkInTimeWib', 'checkOutTimeWib', 'workDurationMinutes', 'lateMinutes', 'status', 'correctionReason', 'correctedBy', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(attendanceId);
+    }
+
+    // 7. attendance_photos (isolated protected selfie storage)
+    match /attendance_photos/{photoId} {
+      allow get: if isSignedIn() && isValidId(photoId) && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(photoId) &&
+        isValidAttendancePhoto(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasOnly(['userId', 'attendanceId', 'photoType', 'dateKey', 'imageBase64', 'mimeType', 'createdAt']);
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(photoId);
+    }
+
+    // 8. attendance_locations (isolated GPS records)
+    match /attendance_locations/{locationId} {
+      allow get: if isSignedIn() && isValidId(locationId) && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(locationId) &&
+        isValidAttendanceLocation(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasOnly(['userId', 'attendanceId', 'employeeName', 'dateKey', 'eventType', 'latitude', 'longitude', 'accuracyMeters', 'address', 'mockLocationSuspected', 'createdAt']);
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(locationId);
+    }
+
+    // 9. leave_requests
+    match /leave_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(requestId) &&
+        isValidLeaveRequest(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        incoming().adminNote == '' &&
+        incoming().reviewedBy == '' &&
+        incoming().keys().hasOnly(['userId', 'employeeName', 'employeeEmail', 'leaveType', 'startDate', 'endDate', 'reason', 'attachmentBase64', 'status', 'adminNote', 'reviewedBy', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+        isValidId(requestId) &&
+        isValidLeaveRequest(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        incoming().reviewedBy == request.auth.uid &&
+        incoming().status in ['APPROVED', 'REJECTED'] &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'reviewedBy', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(requestId) && (
+        isAdmin() ||
+        (existing().userId == request.auth.uid && existing().status == 'PENDING')
+      );
+    }
+
+    // 10. notifications
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        (isAdmin() || incoming().userId == request.auth.uid) &&
+        incoming().readFlag == false &&
+        incoming().keys().hasOnly(['userId', 'title', 'message', 'type', 'readFlag', 'createdAt']);
+
+      allow update: if isSignedIn() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['readFlag']);
+
+      allow delete: if isSignedIn() && isValidId(notificationId) && (isAdmin() || existing().userId == request.auth.uid);
+    }
+
+    // 11. audit_logs (append-only, tamper-evident)
+    match /audit_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetCollection', 'targetId', 'summary', 'reason', 'createdAt']);
+      allow update, delete: if false;
+    }
+  }
+}

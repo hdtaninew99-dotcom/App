@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user account with RBAC role metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "email": { "type": "string", "description": "Verified Google account email." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL." },
+        "role": { "type": "string", "enum": ["ADMIN", "EMPLOYEE"], "description": "Server-controlled role." },
+        "employeeCode": { "type": "string", "description": "Internal HD Tani employee code." },
+        "active": { "type": "boolean", "description": "Account active flag." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()." }
+      },
+      "required": ["uid", "email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Trusted admin allowlist document granting owner/admin privileges.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "addedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "addedBy", "createdAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Employee master directory record managed by admins.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Linked Firebase Auth UID or empty if awaiting first login." },
+        "employeeCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "position": { "type": "string" },
+        "department": { "type": "string" },
+        "phone": { "type": "string" },
+        "scheduleId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "employeeCode", "fullName", "email", "position", "department", "phone", "scheduleId", "active", "createdAt", "updatedAt"]
+    },
+    "WorkSchedule": {
+      "title": "WorkSchedule",
+      "description": "Default company or per-employee working hours in Asia/Jakarta (WIB).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "employeeUserId": { "type": "string", "description": "ALL for default schedule or specific employee UID." },
+        "checkInTime": { "type": "string", "description": "HH:mm WIB" },
+        "checkOutTime": { "type": "string", "description": "HH:mm WIB" },
+        "lateToleranceMinutes": { "type": "integer" },
+        "workDays": { "type": "array", "description": "1=Mon..7=Sun" },
+        "timezone": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "employeeUserId", "checkInTime", "checkOutTime", "lateToleranceMinutes", "workDays", "timezone", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "Holiday": {
+      "title": "Holiday",
+      "description": "Company and national holiday calendar entry.",
+      "type": "object",
+      "properties": {
+        "scope": { "type": "string", "enum": ["ALL"] },
+        "title": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "holidayType": { "type": "string", "enum": ["NASIONAL", "PERUSAHAAN"] },
+        "note": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["scope", "title", "dateKey", "holidayType", "note", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Daily attendance record keyed deterministically as {userId}_{dateKey} to prevent duplicate check-ins.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "employeeEmail": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "checkInTimeWib": { "type": "string" },
+        "checkOutTimeWib": { "type": "string" },
+        "checkInTimestamp": { "type": "string", "format": "date-time" },
+        "checkOutTimestamp": { "type": "string", "format": "date-time" },
+        "workDurationMinutes": { "type": "integer" },
+        "lateMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["HADIR", "TERLAMBAT", "IZIN", "SAKIT", "CUTI", "DIKOREKSI"] },
+        "checkInAddress": { "type": "string" },
+        "checkOutAddress": { "type": "string" },
+        "checkInMockSuspected": { "type": "boolean" },
+        "checkOutMockSuspected": { "type": "boolean" },
+        "correctionReason": { "type": "string" },
+        "correctedBy": { "type": "string" },
+        "photoInId": { "type": "string" },
+        "photoOutId": { "type": "string" },
+        "locationInId": { "type": "string" },
+        "locationOutId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "employeeName", "employeeEmail", "dateKey", "checkInTimeWib", "checkOutTimeWib", "checkInTimestamp", "workDurationMinutes", "lateMinutes", "status", "checkInAddress", "checkOutAddress", "checkInMockSuspected", "checkOutMockSuspected", "correctionReason", "correctedBy", "photoInId", "photoOutId", "locationInId", "locationOutId", "createdAt", "updatedAt"]
+    },
+    "AttendancePhoto": {
+      "title": "AttendancePhoto",
+      "description": "Protected compressed selfie image captured during check-in/check-out.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "attendanceId": { "type": "string" },
+        "photoType": { "type": "string", "enum": ["CHECK_IN", "CHECK_OUT"] },
+        "dateKey": { "type": "string" },
+        "imageBase64": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "attendanceId", "photoType", "dateKey", "imageBase64", "mimeType", "createdAt"]
+    },
+    "AttendanceLocation": {
+      "title": "AttendanceLocation",
+      "description": "Real GPS coordinates captured strictly during check-in or check-out.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "attendanceId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["CHECK_IN", "CHECK_OUT"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "address": { "type": "string" },
+        "mockLocationSuspected": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "attendanceId", "employeeName", "dateKey", "eventType", "latitude", "longitude", "accuracyMeters", "address", "mockLocationSuspected", "createdAt"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Employee leave, sick, or personal permission request with admin review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "employeeEmail": { "type": "string" },
+        "leaveType": { "type": "string", "enum": ["IZIN", "SAKIT", "CUTI", "MENDADAK"] },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "reason": { "type": "string" },
+        "attachmentBase64": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "adminNote": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "employeeName", "employeeEmail", "leaveType", "startDate", "endDate", "reason", "attachmentBase64", "status", "adminNote", "reviewedBy", "createdAt", "updatedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Per-user operational notification entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["ATTENDANCE", "LEAVE", "SYSTEM", "CORRECTION"] },
+        "readFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "type", "readFlag", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable tamper-evident audit trail for admin actions and corrections.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetCollection": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetCollection", "targetId", "summary", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles and roles." },
+    "/admins/{adminUid}": { "schema": "Admin", "description": "Trusted admin role registry." },
+    "/employees/{employeeId}": { "schema": "Employee", "description": "HD Tani employee records." },
+    "/work_schedules/{scheduleId}": { "schema": "WorkSchedule", "description": "Company default and per-employee schedules." },
+    "/holidays/{holidayId}": { "schema": "Holiday", "description": "National and company holidays." },
+    "/attendance/{attendanceId}": { "schema": "Attendance", "description": "Daily attendance logs." },
+    "/attendance_photos/{photoId}": { "schema": "AttendancePhoto", "description": "Compressed selfie photos." },
+    "/attendance_locations/{locationId}": { "schema": "AttendanceLocation", "description": "GPS location records." },
+    "/leave_requests/{requestId}": { "schema": "LeaveRequest", "description": "Leave and permission requests." },
+    "/notifications/{notificationId}": { "schema": "Notification", "description": "Per-user notifications." },
+    "/audit_logs/{logId}": { "schema": "AuditLog", "description": "Immutable admin audit log." }
+  }
+}
