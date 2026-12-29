@@ -1,0 +1,84 @@
+{
+  "project_info": {
+    "project_number": "249764349810",
+    "project_id": "gen-lang-client-0204142974",
+    "storage_bucket": "gen-lang-client-0204142974.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:249764349810:android:534b7e95251a2d1413ffeb",
+        "android_client_info": {
+          "package_name": "com.aistudio.hdtani.attdxf"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "249764349810-3ol0klojk8o0shv73b8h3mpnhg1edfsn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.hdtani.attdxf",
+            "certificate_hash": "7a62345c3ba178e869475e0e8cc48caf604f5d00"
+          }
+        },
+        {
+          "client_id": "249764349810-9lp9ddm1p7f5v8k9psjgtf8fshc5sfdv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzt3vYZd4Q5W_8jNXsB7geIOLTiwE_nTA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "249764349810-9lp9ddm1p7f5v8k9psjgtf8fshc5sfdv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:249764349810:android:5b6db589370685d213ffeb",
+        "android_client_info": {
+          "package_name": "com.aistudio.hdtaniattendance.krmpzx"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "249764349810-a0rc2ot4qqkgcqkgeoje0nfb7q2760k0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.hdtaniattendance.krmpzx",
+            "certificate_hash": "704bc34716b14eeaf4162c78df2219b51b4dc073"
+          }
+        },
+        {
+          "client_id": "249764349810-9lp9ddm1p7f5v8k9psjgtf8fshc5sfdv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAzt3vYZd4Q5W_8jNXsB7geIOLTiwE_nTA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "249764349810-9lp9ddm1p7f5v8k9psjgtf8fshc5sfdv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
