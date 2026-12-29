@@ -25,6 +25,12 @@ jobs:
 
 
 
+      - name: Cari gradlew
+        run: |
+          pwd
+          ls -la
+          find . -name "gradlew" -o -name "settings.gradle*" -o -name "build.gradle*"
+
       - name: Build Debug APK
         run: ./gradlew assembleDebug
 
